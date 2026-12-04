@@ -1,5 +1,5 @@
 #pragma once
-#include <function2/function2.hpp>
+#include <functional>
 #include <stdplus/net/addr/ether.hpp>
 #include <stdplus/net/addr/ip.hpp>
 #include <stdplus/net/addr/subnet.hpp>
@@ -18,7 +18,7 @@ class DelayedExecutor
     virtual ~DelayedExecutor() = default;
 
     virtual void schedule() = 0;
-    virtual void setCallback(fu2::unique_function<void()>&& cb) = 0;
+    virtual void setCallback(std::move_only_function<void()>&& cb) = 0;
 };
 
 /** @class InterfaceInfo

@@ -6,7 +6,6 @@
 #include "types.hpp"
 #include "xyz/openbmc_project/Network/VLAN/Create/server.hpp"
 
-#include <function2/function2.hpp>
 #include <sdbusplus/bus.hpp>
 #include <sdbusplus/bus/match.hpp>
 #include <sdbusplus/message/native_types.hpp>
@@ -16,6 +15,7 @@
 #include <xyz/openbmc_project/Common/FactoryReset/server.hpp>
 
 #include <filesystem>
+#include <functional>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -121,11 +121,11 @@ class Manager : public ManagerIface
      *
      *  @param[in] hook - The hook to execute before reloading
      */
-    inline void addReloadPreHook(fu2::unique_function<void()>&& hook)
+    inline void addReloadPreHook(std::move_only_function<void()>&& hook)
     {
         reloadPreHooks.push_back(std::move(hook));
     }
-    inline void addReloadPostHook(fu2::unique_function<void()>&& hook)
+    inline void addReloadPostHook(std::move_only_function<void()>&& hook)
     {
         reloadPostHooks.push_back(std::move(hook));
     }
@@ -163,8 +163,8 @@ class Manager : public ManagerIface
     sdbusplus::match systemdNetworkdEnabledMatch;
 
     /** @brief List of hooks to execute during the next reload */
-    std::vector<fu2::unique_function<void()>> reloadPreHooks;
-    std::vector<fu2::unique_function<void()>> reloadPostHooks;
+    std::vector<std::move_only_function<void()>> reloadPreHooks;
+    std::vector<std::move_only_function<void()>> reloadPostHooks;
 
     /** @brief Handles the receipt of an administrative state string */
     void handleAdminState(std::string_view state, unsigned ifidx);
