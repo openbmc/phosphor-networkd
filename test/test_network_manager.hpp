@@ -11,19 +11,19 @@ namespace network
 struct MockExecutor : DelayedExecutor
 {
     MOCK_METHOD((void), schedule, (), (override));
-    MOCK_METHOD((void), setCallback, (fu2::unique_function<void()>&&),
+    MOCK_METHOD((void), setCallback, (std::move_only_function<void()>&&),
                 (override));
 };
 
 struct TestManagerData
 {
     MockExecutor mockReload;
-    fu2::unique_function<void()> reloadCb;
+    std::move_only_function<void()> reloadCb;
 
     inline MockExecutor& reloadForManager()
     {
         EXPECT_CALL(mockReload, setCallback(testing::_))
-            .WillOnce([&](fu2::unique_function<void()>&& cb) {
+            .WillOnce([&](std::move_only_function<void()>&& cb) {
                 reloadCb = std::move(cb);
             });
         return mockReload;

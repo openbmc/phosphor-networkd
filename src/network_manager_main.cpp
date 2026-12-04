@@ -41,7 +41,7 @@ class TimerExecutor : public DelayedExecutor
         timer.restartOnce(delay);
     }
 
-    void setCallback(fu2::unique_function<void()>&& cb) override
+    void setCallback(std::move_only_function<void()>&& cb) override
     {
         timer.set_callback([cb = std::move(cb)](Timer&) mutable { cb(); });
     }
