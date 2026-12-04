@@ -11,6 +11,7 @@
 #include <linux/neighbour.h>
 #include <net/if_arp.h>
 
+#include <org/freedesktop/DBus/Error/event.hpp>
 #include <phosphor-logging/elog-errors.hpp>
 #include <phosphor-logging/lg2.hpp>
 #include <sdbusplus/message.hpp>
@@ -151,8 +152,24 @@ Manager::Manager(stdplus::PinnedRef<sdbusplus::bus_t> bus,
             bus.get().new_method_call("org.freedesktop.network1", obj.c_str(),
                                       "org.freedesktop.DBus.Properties", "Get");
         req.append("org.freedesktop.network1.Link", "AdministrativeState");
-        auto rsp = req.call();
-        auto val = rsp.unpack<std::variant<std::string>>();
+        std::variant<std::string> val;
+        try
+        {
+            auto rsp = req.call();
+            val = rsp.unpack<std::variant<std::string>>();
+        }
+        catch (const sdbusplus::error::org::freedesktop::d_bus::Error::
+                   UnknownObject&)
+        {
+            // The link can be removed after ListLinks returned it, e.g. when
+            // a USB network device is disconnected or its hub is reset while
+            // we start. A link that is gone needs no state, and a link that
+            // shows up again is handled by systemdNetworkdEnabledMatch.
+            lg2::info("Link {NET_IDX} was removed before its "
+                      "AdministrativeState was read, skipping",
+                      "NET_IDX", ifidx);
+            continue;
+        }
 
         handleAdminState(std::get<std::string>(val), ifidx);
     }
