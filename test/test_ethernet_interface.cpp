@@ -74,7 +74,45 @@ class TestEthernetInterface : public stdplus::gtest::TestWithTmp
     {
         return interface.EthernetInterfaceIntf::ntpServers();
     }
+
+    nlohmann::json readChannelConfig(const std::filesystem::path& path)
+    {
+        return interface.readJsonFile(path.string());
+    }
+
+    int writeChannelConfig(const std::filesystem::path& path,
+                           const nlohmann::json& data)
+    {
+        return interface.writeJsonFile(path.string(), data);
+    }
 };
+
+TEST_F(TestEthernetInterface, CorruptChannelConfig)
+{
+    const auto path = confDir / "channel.json";
+    {
+        std::ofstream file(path);
+        file << "{ invalid json";
+    }
+
+    auto data = readChannelConfig(path);
+    ASSERT_TRUE(data.is_object());
+    EXPECT_TRUE(data.empty());
+    EXPECT_NO_THROW(data["test0"] = "priv-admin");
+    EXPECT_EQ("priv-admin", data["test0"]);
+}
+
+TEST_F(TestEthernetInterface, ChannelConfigWriteFailure)
+{
+    if (!std::filesystem::exists("/dev/full"))
+    {
+        GTEST_SKIP() << "/dev/full is unavailable";
+    }
+
+    const nlohmann::json data = {{"test0", "priv-admin"}};
+    EXPECT_EQ(0, writeChannelConfig(confDir / "channel.json", data));
+    EXPECT_EQ(-1, writeChannelConfig("/dev/full", data));
+}
 
 TEST_F(TestEthernetInterface, Fields)
 {
