@@ -125,10 +125,17 @@ class Manager : public ManagerIface
     {
         reloadPreHooks.push_back(std::move(hook));
     }
+
     inline void addReloadPostHook(fu2::unique_function<void()>&& hook)
     {
         reloadPostHooks.push_back(std::move(hook));
     }
+
+    /** supported privilege list **/
+    std::vector<std::string> supportedPrivList;
+
+    /** @brief initializes the supportedPrivilege List */
+    void initSupportedPrivilges();
 
   protected:
     /** @brief Handle to the object used to trigger reloads of networkd. */
@@ -164,6 +171,7 @@ class Manager : public ManagerIface
 
     /** @brief List of hooks to execute during the next reload */
     std::vector<fu2::unique_function<void()>> reloadPreHooks;
+
     std::vector<fu2::unique_function<void()>> reloadPostHooks;
 
     /** @brief Handles the receipt of an administrative state string */
@@ -171,6 +179,9 @@ class Manager : public ManagerIface
 
     /** @brief Creates the interface in the maps */
     void createInterface(const AllIntfInfo& info, bool enabled);
+
+    /** Get the user management service name dynamically **/
+    std::string getUserServiceName();
 };
 
 } // namespace network
