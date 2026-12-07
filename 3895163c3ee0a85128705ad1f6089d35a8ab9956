@@ -16,6 +16,40 @@
       "message": "Since host-ipmid already persists the IPMI channel privilege limit, why does phosphor-networkd need to persist it too?",
       "revId": "3895163c3ee0a85128705ad1f6089d35a8ab9956",
       "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "d4ac2918_e71974d5",
+        "filename": "src/ethernet_interface.cpp",
+        "patchSetId": 3
+      },
+      "lineNbr": 1304,
+      "author": {
+        "id": 1003195
+      },
+      "writtenOn": "2026-12-07T12:55:51Z",
+      "side": 1,
+      "message": "With allow_exceptions\u003dfalse, nlohmann::json::parse() returns a discarded value for malformed JSON; it does not throw parse_error, so this catch does not handle that case. getChannelPrivilege() then treats the discarded value as non-null, and its catch handler tries to assign into it, which throws again. The setter has the same issue when indexing this value. Please detect is_discarded() and recover using a valid JSON object; add a test for a corrupt channel config file.",
+      "revId": "3895163c3ee0a85128705ad1f6089d35a8ab9956",
+      "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "43e53c78_6602e2a3",
+        "filename": "src/ethernet_interface.cpp",
+        "patchSetId": 3
+      },
+      "lineNbr": 1330,
+      "author": {
+        "id": 1003195
+      },
+      "writtenOn": "2026-12-07T12:55:51Z",
+      "side": 1,
+      "message": "The stream state is not checked after flush(). If writing fails after the file opens, the setter may still report success and update the D-Bus property without persisting it. Check the stream state before returning success.",
+      "revId": "3895163c3ee0a85128705ad1f6089d35a8ab9956",
+      "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
     }
   ]
 }
