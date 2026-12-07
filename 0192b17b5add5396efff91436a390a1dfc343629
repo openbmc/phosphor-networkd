@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "27015f83_6c515eb2",
+        "filename": "src/network_manager.cpp",
+        "patchSetId": 1
+      },
+      "lineNbr": 161,
+      "author": {
+        "id": 1002754
+      },
+      "writtenOn": "2026-12-07T09:31:27Z",
+      "side": 1,
+      "message": "Can we catch UnknownObject directly here instead of comparing e.name()?",
+      "revId": "0192b17b5add5396efff91436a390a1dfc343629",
+      "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
+    }
+  ]
+}
