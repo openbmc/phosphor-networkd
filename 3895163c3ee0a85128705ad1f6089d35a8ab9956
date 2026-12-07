@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "50075567_fac465b1",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 3
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1002754
+      },
+      "writtenOn": "2026-12-07T11:03:22Z",
+      "side": 1,
+      "message": "Since host-ipmid already persists the IPMI channel privilege limit, why does phosphor-networkd need to persist it too?",
+      "revId": "3895163c3ee0a85128705ad1f6089d35a8ab9956",
+      "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
+    }
+  ]
+}
