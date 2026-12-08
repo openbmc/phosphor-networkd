@@ -20,6 +20,24 @@
     {
       "unresolved": true,
       "key": {
+        "uuid": "7de57dbc_39f7d3fa",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 3
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1000416
+      },
+      "writtenOn": "2026-12-08T13:28:05Z",
+      "side": 1,
+      "message": "Host-ipmid persists the privilege limit today, but phosphor-networkd now needs access to this configuration independently of host-ipmid. Persisting the value in phosphor-networkd ensures the configuration remains available across reboots and service restarts without introducing a runtime dependency on host-ipmid for initialization. Thanks",
+      "parentUuid": "50075567_fac465b1",
+      "revId": "3895163c3ee0a85128705ad1f6089d35a8ab9956",
+      "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
+    },
+    {
+      "unresolved": true,
+      "key": {
         "uuid": "d4ac2918_e71974d5",
         "filename": "src/ethernet_interface.cpp",
         "patchSetId": 3
@@ -37,6 +55,24 @@
     {
       "unresolved": true,
       "key": {
+        "uuid": "a54d15cf_b9b126fd",
+        "filename": "src/ethernet_interface.cpp",
+        "patchSetId": 3
+      },
+      "lineNbr": 1304,
+      "author": {
+        "id": 1000416
+      },
+      "writtenOn": "2026-12-08T13:28:05Z",
+      "side": 1,
+      "message": "Fixed. Thanks",
+      "parentUuid": "d4ac2918_e71974d5",
+      "revId": "3895163c3ee0a85128705ad1f6089d35a8ab9956",
+      "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
+    },
+    {
+      "unresolved": true,
+      "key": {
         "uuid": "43e53c78_6602e2a3",
         "filename": "src/ethernet_interface.cpp",
         "patchSetId": 3
@@ -48,6 +84,24 @@
       "writtenOn": "2026-12-07T12:55:51Z",
       "side": 1,
       "message": "The stream state is not checked after flush(). If writing fails after the file opens, the setter may still report success and update the D-Bus property without persisting it. Check the stream state before returning success.",
+      "revId": "3895163c3ee0a85128705ad1f6089d35a8ab9956",
+      "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "f6731e25_5ad8ed4a",
+        "filename": "src/ethernet_interface.cpp",
+        "patchSetId": 3
+      },
+      "lineNbr": 1330,
+      "author": {
+        "id": 1000416
+      },
+      "writtenOn": "2026-12-08T13:28:05Z",
+      "side": 1,
+      "message": "Fixed. Thanks",
+      "parentUuid": "43e53c78_6602e2a3",
       "revId": "3895163c3ee0a85128705ad1f6089d35a8ab9956",
       "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
     }
