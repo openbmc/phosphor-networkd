@@ -16,6 +16,24 @@
       "message": "Nit: Since the link is already gone and startup continues, would lg2::info be more appropriate here?",
       "revId": "196819f761868fb5dcabeead9508f66327b78038",
       "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "c0c81e4a_548d7968",
+        "filename": "src/network_manager.cpp",
+        "patchSetId": 2
+      },
+      "lineNbr": 168,
+      "author": {
+        "id": 1002479
+      },
+      "writtenOn": "2026-12-08T06:30:25Z",
+      "side": 1,
+      "message": "Done. Changed to lg2::info.",
+      "parentUuid": "77816300_acd97798",
+      "revId": "196819f761868fb5dcabeead9508f66327b78038",
+      "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
     }
   ]
 }
