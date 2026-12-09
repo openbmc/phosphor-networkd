@@ -5,9 +5,12 @@
 
 #include <phosphor-logging/lg2.hpp>
 #include <sdbusplus/bus.hpp>
+#include <sdbusplus/exception.hpp>
 
 #include <filesystem>
 #include <fstream>
+#include <string_view>
+#include <utility>
 
 namespace phosphor
 {
@@ -29,10 +32,24 @@ static constexpr const char* propIntf = "org.freedesktop.DBus.Properties";
 static constexpr const char* hostnamedBusName = "org.freedesktop.hostname1";
 static constexpr const char* hostnamedObjPath = "/org/freedesktop/hostname1";
 static constexpr const char* hostnamedIntf = "org.freedesktop.hostname1";
+static constexpr std::string_view resourceNotFoundErr =
+    "xyz.openbmc_project.Common.Error.ResourceNotFound";
+
+namespace
+{
+
+bool isResourceNotFound(const sdbusplus::exception_t& e)
+{
+    return e.name() != nullptr &&
+           std::string_view(e.name()) == resourceNotFoundErr;
+}
+
+} // namespace
 
 HostnameManager::HostnameManager(stdplus::PinnedRef<sdbusplus::bus_t> bus,
-                                 stdplus::PinnedRef<Manager> manager) :
-    bus(bus), manager(manager)
+                                 stdplus::PinnedRef<Manager> manager,
+                                 std::filesystem::path firstBootFile) :
+    bus(bus), manager(manager), firstBootFile(std::move(firstBootFile))
 {}
 
 void HostnameManager::initialize()
@@ -44,8 +61,10 @@ void HostnameManager::initialize()
     }
 
     lg2::info("First boot detected, setting unique hostname");
-    setUniqueHostname();
-    markHostnameSet();
+    if (setUniqueHostname())
+    {
+        markHostnameSet();
+    }
 }
 
 bool HostnameManager::isFirstBoot() const
@@ -57,15 +76,16 @@ void HostnameManager::markHostnameSet()
 {
     try
     {
-        // Create parent directories if they don't exist
-        std::filesystem::path firstBootFilePath(firstBootFile);
-        std::filesystem::create_directories(firstBootFilePath.parent_path());
+        if (firstBootFile.has_parent_path())
+        {
+            std::filesystem::create_directories(firstBootFile.parent_path());
+        }
 
         std::ofstream file(firstBootFile);
         if (!file)
         {
             lg2::error("Failed to create firstBoot file: {PATH}", "PATH",
-                       firstBootFile);
+                       firstBootFile.string());
         }
     }
     catch (const std::exception& e)
@@ -128,6 +148,19 @@ std::string HostnameManager::getBmcSerialNumber()
 
         return sn;
     }
+    catch (const sdbusplus::exception_t& e)
+    {
+        if (isResourceNotFound(e))
+        {
+            lg2::warning("BMC item not found in inventory: {ERROR}", "ERROR",
+                         e);
+        }
+        else
+        {
+            lg2::error("Failed to get BMC serial number: {ERROR}", "ERROR", e);
+        }
+        return "";
+    }
     catch (const std::exception& e)
     {
         lg2::error("Failed to get BMC serial number: {ERROR}", "ERROR", e);
@@ -189,6 +222,19 @@ std::string HostnameManager::getMacAddress()
 
         return mac;
     }
+    catch (const sdbusplus::exception_t& e)
+    {
+        if (isResourceNotFound(e))
+        {
+            lg2::warning("Network interface not found in inventory: {ERROR}",
+                         "ERROR", e);
+        }
+        else
+        {
+            lg2::error("Failed to get MAC address: {ERROR}", "ERROR", e);
+        }
+        return "";
+    }
     catch (const std::exception& e)
     {
         lg2::error("Failed to get MAC address: {ERROR}", "ERROR", e);
@@ -239,7 +285,7 @@ bool HostnameManager::setHostname(const std::string& hostname)
     }
 }
 
-void HostnameManager::setUniqueHostname()
+bool HostnameManager::setUniqueHostname()
 {
     std::string currentHostname = getCurrentHostname();
     std::string uniqueSuffix;
@@ -290,17 +336,16 @@ void HostnameManager::setUniqueHostname()
     {
         lg2::error(
             "Neither Serial Number nor MAC Address available, cannot set unique hostname");
-        return;
+        return false;
     }
     if (setHostname(uniqueHostname))
     {
         lg2::info("Unique hostname set successfully: {HOSTNAME}", "HOSTNAME",
                   uniqueHostname);
+        return true;
     }
-    else
-    {
-        lg2::error("Failed to set unique hostname");
-    }
+    lg2::error("Failed to set unique hostname");
+    return false;
 }
 
 } // namespace network
