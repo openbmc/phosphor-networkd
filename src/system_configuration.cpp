@@ -1,5 +1,7 @@
 #include "system_configuration.hpp"
 
+#include "hostname_manager.hpp"
+
 #include <org/freedesktop/DBus/Error/event.hpp>
 #include <phosphor-logging/elog-errors.hpp>
 #include <phosphor-logging/lg2.hpp>
@@ -83,6 +85,7 @@ std::string SystemConfiguration::hostName(std::string name)
             HOSTNAMED_SVC, HOSTNAMED_OBJ, HOSTNAMED_INTF, "SetStaticHostname");
         method.append(name, /*interactive=*/false);
         method.call();
+        HostnameManager::markHostnameSet();
         return SystemConfigIntf::hostName(std::move(name));
     }
     catch (

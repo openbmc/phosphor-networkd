@@ -50,6 +50,7 @@ tests = [
     'config_parser',
     'dhcp_configuration',
     'ethernet_interface',
+    'hostname_manager',
     'netlink',
     'network_manager',
     'rtnetlink',
