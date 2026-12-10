@@ -38,6 +38,24 @@
     {
       "unresolved": true,
       "key": {
+        "uuid": "2c005a05_8400f7e8",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 3
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1002754
+      },
+      "writtenOn": "2026-12-10T09:39:43Z",
+      "side": 1,
+      "message": "What use case requires phosphor-networkd to provide MaxPrivilege when host-ipmid isn’t running? I see it being stored and exposed over D-Bus, but not used to configure the interface.",
+      "parentUuid": "7de57dbc_39f7d3fa",
+      "revId": "3895163c3ee0a85128705ad1f6089d35a8ab9956",
+      "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
+    },
+    {
+      "unresolved": true,
+      "key": {
         "uuid": "d4ac2918_e71974d5",
         "filename": "src/ethernet_interface.cpp",
         "patchSetId": 3
