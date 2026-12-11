@@ -56,6 +56,24 @@
     {
       "unresolved": true,
       "key": {
+        "uuid": "0ba60e9f_ab117f3e",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 3
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1000416
+      },
+      "writtenOn": "2026-12-11T05:02:17Z",
+      "side": 1,
+      "message": "MaxPrivilege is exposed by phosphor-networkd because it is treated as part of the Ethernet/IPMI channel configuration owned by that service, not because host-ipmid must always be running. Persisting it in phosphor-networkd keeps the configuration available over D-Bus and across reboots independent of the consumer. However, if host-ipmid is the only consumer and already persists the value, then the additional persistence in phosphor-networkd may not provide a clear benefit and could be reconsidered. Thanks.",
+      "parentUuid": "2c005a05_8400f7e8",
+      "revId": "3895163c3ee0a85128705ad1f6089d35a8ab9956",
+      "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
+    },
+    {
+      "unresolved": true,
+      "key": {
         "uuid": "d4ac2918_e71974d5",
         "filename": "src/ethernet_interface.cpp",
         "patchSetId": 3
