@@ -74,6 +74,24 @@
     {
       "unresolved": true,
       "key": {
+        "uuid": "d9cbca73_5417943a",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 3
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1002754
+      },
+      "writtenOn": "2026-12-11T12:25:25Z",
+      "side": 1,
+      "message": "I haven’t found a non-IPMI consumer of  ChannelAccess.MaxPrivilege. The shared IPMI code already persists the per-channel privilege limit.\n\nIf this is purely IPMI channel policy, I think it would be better to keep it in the IPMI layer rather than have phosphor-networkd store and expose a second copy.\n\n\n@ratankgupta31@gmail.com @raviteja28031990@gmail.com Could you share your thoughts on this?",
+      "parentUuid": "0ba60e9f_ab117f3e",
+      "revId": "3895163c3ee0a85128705ad1f6089d35a8ab9956",
+      "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
+    },
+    {
+      "unresolved": true,
+      "key": {
         "uuid": "d4ac2918_e71974d5",
         "filename": "src/ethernet_interface.cpp",
         "patchSetId": 3
