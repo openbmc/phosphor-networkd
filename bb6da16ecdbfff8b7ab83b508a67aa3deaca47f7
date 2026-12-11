@@ -18,6 +18,24 @@
       "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "265241c5_cc1c46d5",
+        "filename": "src/inventory_mac.cpp",
+        "patchSetId": 3
+      },
+      "lineNbr": 67,
+      "author": {
+        "id": 1002520
+      },
+      "writtenOn": "2026-12-11T09:47:50Z",
+      "side": 1,
+      "message": "Thanks. Added an is_open() check on the marker file and log an error via lg2::error when it fails to open.",
+      "parentUuid": "47f5a246_4b1d18a2",
+      "revId": "bb6da16ecdbfff8b7ab83b508a67aa3deaca47f7",
+      "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "45fe59ca_eab832b8",
@@ -31,6 +49,24 @@
       "writtenOn": "2026-11-11T08:47:56Z",
       "side": 1,
       "message": "Why iterate linearly over manager-\u003einterfaces with for (const auto\u0026 interface : manager-\u003einterfaces) when manager-\u003einterfaces is a map? Please use .find(intf)",
+      "revId": "bb6da16ecdbfff8b7ab83b508a67aa3deaca47f7",
+      "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "845cd93c_4a802740",
+        "filename": "src/inventory_mac.cpp",
+        "patchSetId": 3
+      },
+      "lineNbr": 71,
+      "author": {
+        "id": 1002520
+      },
+      "writtenOn": "2026-12-11T09:47:50Z",
+      "side": 1,
+      "message": "Thanks for pointing this out. This was a pre-existing issue, and I’ve included the fix in this change by replacing the linear scans with .find(intf).",
+      "parentUuid": "45fe59ca_eab832b8",
       "revId": "bb6da16ecdbfff8b7ab83b508a67aa3deaca47f7",
       "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
     }
