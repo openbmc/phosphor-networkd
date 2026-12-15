@@ -16,6 +16,24 @@
       "message": "can you please share testcases verified?\nhave you verified all possible configuration testcase?",
       "revId": "5925f39b53abcc61ebd0620ecf71d965b1eeb563",
       "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "dc5338be_aa9106a5",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 4
+      },
+      "lineNbr": 12,
+      "author": {
+        "id": 1002622
+      },
+      "writtenOn": "2026-12-15T18:39:21Z",
+      "side": 1,
+      "message": "@raviteja28031990@gmail.com, the gerrit includes 8 new route-flush unit tests\nBelow are the Unit testcases verified\n#\tTest\tResult\n1\tDeleteIPv4RoutesInvalidIfidxFails\tPASS\n2\tDeleteIPv4RoutesOnEmptyInterfaceSucceeds\tPASS\n3\tDeleteIPv4RoutesConnectedSubnetSucceeds\tPASS\n4\tDeleteIPv4RoutesDefaultGateway\tPASS\n5\tDeleteIPv6RoutesInvalidIfidxFails\tPASS\n6\tDeleteIPv6RoutesOnEmptyInterfaceSucceeds\tPASS\n7\tDeleteIPv6RoutesConnectedSubnetSucceeds\tPASS\n8\tDeleteIPv6RoutesDefaultGateway\tPASS\nAll 13/13 meson tests\tFull suite\tPASS\n\nFunctional tests executed are below :\n    Manually inject a stale IPv4 address, stale IPv4 host route, stale IPv6 address, and stale IPv6 route on internal interface , then trigger API invocation\n 9      Stale IPv4 addr x.x.x.2x flushed before new assignment\tPASS\n10\tStale IPv4 host route x.x.x.1 flushed\tPASS\n11\tStale IPv6 addr fd00::dead:beef flushed\tPASS\n12\tStale IPv6 route fd00:1::/64 flushed\tPASS\n13\tCorrect IPv4 x.x.x.1x/24 present after flush (pos\u003d0)\tPASS\n14\tCorrect IPv4 x.x.x.1y/24 present after flush (pos\u003d1)\tPASS\n15\tCorrect IPv6 fd00::9606:1c64/64 present after flush (pos\u003d0)\tPASS\n16\tCorrect IPv6 fd00::9606:1c65/64 present after flush (pos\u003d1)\tPASS\n\nDuplicate route on double-trigger testcase:\nwhen ipaddress is added twice on internal interface, Without deleteIPv4Routes, the connected subnet route and any gateway route added during the first trigger survive into the second trigger.\n\nip route show dev ethx | grep -c x.x.x.1 returns 2 — kernel holds two identical entries proving kernel held two entries silently. \n\nActual with fix (ip route flush equivalent):\n\nCount \u003d 0 after flush — clean slate before each address assignment. There were no \nduplicate entries in kernel",
+      "parentUuid": "a5abbbac_f309d63b",
+      "revId": "5925f39b53abcc61ebd0620ecf71d965b1eeb563",
+      "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
     }
   ]
 }
