@@ -35,6 +35,24 @@
       "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "2f248b57_17479e98",
+        "filename": "src/hostname_manager.cpp",
+        "patchSetId": 2
+      },
+      "lineNbr": 64,
+      "author": {
+        "id": 1002754
+      },
+      "writtenOn": "2026-12-15T08:44:12Z",
+      "side": 1,
+      "message": "Resolving as a duplicate of the other #64 thread",
+      "parentUuid": "cbebb7b0_a3504b53",
+      "revId": "f2a2fe774fc664bd6446a728344b2c56adebd38f",
+      "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "6833fbcb_5a9fc1d1",
