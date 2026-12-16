@@ -1,0 +1,38 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "e6ace1af_b4591326",
+        "filename": "src/inventory_mac.cpp",
+        "patchSetId": 5
+      },
+      "lineNbr": 93,
+      "author": {
+        "id": 1002754
+      },
+      "writtenOn": "2026-12-16T13:12:49Z",
+      "side": 1,
+      "message": "If the config write fails after the cached MAC changes, retrying with the same MAC skips the write. Can we ensure the MAC is saved before creating the first-boot marker and clearing the pending entry?",
+      "revId": "08755438094fdd65f1fc21f4cf68f2065bae68c1",
+      "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "e2990e39_adde34ad",
+        "filename": "src/inventory_mac.cpp",
+        "patchSetId": 5
+      },
+      "lineNbr": 258,
+      "author": {
+        "id": 1002754
+      },
+      "writtenOn": "2026-12-16T13:12:49Z",
+      "side": 1,
+      "message": "Could this callback handle an empty inventory name by checking that exactly one inventory network object exists, as the startup lookup does?",
+      "revId": "08755438094fdd65f1fc21f4cf68f2065bae68c1",
+      "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
+    }
+  ]
+}
