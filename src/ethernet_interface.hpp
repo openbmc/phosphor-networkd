@@ -296,6 +296,16 @@ class EthernetInterface : public Ifaces
         stdplus::PinnedRef<Manager> manager, const AllIntfInfo& info,
         const sdbusplus::object_path& objPath, const config::Parser& config,
         bool enabled, std::monostate /*unused*/);
+
+    /** @brief Restore static default gateways from config when NIC starts down
+     *  @param[in] config - The parsed configuration file.
+     */
+    void restoreStaticGateways(const config::Parser& config);
+
+    /** @brief Restore static IP addresses from config when NIC starts down
+     *  @param[in] config - The parsed configuration file.
+     */
+    void restoreStaticAddresses(const config::Parser& config);
 };
 
 } // namespace network

@@ -134,6 +134,10 @@ EthernetInterface::EthernetInterface(
     {
         EthernetInterface::defaultGateway6(stdplus::toStr(*info.defgw6), true);
     }
+    if (!EthernetInterfaceIntf::nicEnabled())
+    {
+        restoreStaticGateways(config);
+    }
     emit_object_added();
 
     if (info.intf.vlan_id)
@@ -149,6 +153,10 @@ EthernetInterface::EthernetInterface(
     for (const auto& [_, addr] : info.addrs)
     {
         addAddr(addr);
+    }
+    if (!EthernetInterfaceIntf::nicEnabled())
+    {
+        restoreStaticAddresses(config);
     }
     for (const auto& [_, neigh] : info.staticNeighs)
     {
@@ -1280,6 +1288,83 @@ bool EthernetInterface::emitLLDP(bool value)
 void EthernetInterface::reloadConfigs()
 {
     manager.get().reloadConfigs();
+}
+
+void EthernetInterface::restoreStaticGateways(const config::Parser& config)
+{
+    if ((dhcp4() || !defaultGateway().empty()) &&
+        (ipv6AcceptRA() || !defaultGateway6().empty()))
+    {
+        return;
+    }
+    for (const auto& gwStr : config.map.getValueStrings("Route", "Gateway"))
+    {
+        try
+        {
+            auto gw = stdplus::fromStr<stdplus::InAnyAddr>(gwStr);
+            std::visit(
+                [&](auto ip) {
+                    if (!validIntfIP(ip))
+                    {
+                        return;
+                    }
+                    if constexpr (std::is_same_v<stdplus::In4Addr,
+                                                 decltype(ip)>)
+                    {
+                        if (!dhcp4() && defaultGateway().empty())
+                        {
+                            EthernetInterface::defaultGateway(
+                                stdplus::toStr(ip), true);
+                        }
+                    }
+                    else
+                    {
+                        if (!ipv6AcceptRA() && defaultGateway6().empty())
+                        {
+                            EthernetInterface::defaultGateway6(
+                                stdplus::toStr(ip), true);
+                        }
+                    }
+                },
+                gw);
+        }
+        catch (const std::exception& e)
+        {
+            lg2::error(
+                "Invalid gateway {NET_GW} in config for {NET_INTF}: {ERROR}",
+                "NET_GW", gwStr, "NET_INTF", interfaceName(), "ERROR", e);
+        }
+    }
+}
+
+void EthernetInterface::restoreStaticAddresses(const config::Parser& config)
+{
+    for (const auto section : {"Network"sv, "Address"sv})
+    {
+        for (const auto& addrStr :
+             config.map.getValueStrings(section, "Address"))
+        {
+            try
+            {
+                auto ifaddr = stdplus::fromStr<stdplus::SubnetAny>(addrStr);
+                if (ifaddr.getPfx() != 0 &&
+                    std::visit([](auto ip) { return validIntfIP(ip); },
+                               ifaddr.getAddr()) &&
+                    addrs.find(ifaddr) == addrs.end())
+                {
+                    addrs.emplace(ifaddr, std::make_unique<IPAddress>(
+                                              bus, objPath, *this, ifaddr,
+                                              IP::AddressOrigin::Static));
+                }
+            }
+            catch (const std::exception& e)
+            {
+                lg2::error(
+                    "Invalid static address {NET_IP} on {NET_INTF}: {ERROR}",
+                    "NET_IP", addrStr, "NET_INTF", interfaceName(), "ERROR", e);
+            }
+        }
+    }
 }
 
 } // namespace network
