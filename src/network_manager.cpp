@@ -340,12 +340,18 @@ void Manager::addAddress(const AddressInfo& info)
 
 void Manager::removeAddress(const AddressInfo& info)
 {
+    if (auto it = intfInfo.find(info.ifidx); it != intfInfo.end())
+    {
+        it->second.addrs.erase(info.ifaddr);
+    }
     if (auto it = interfacesByIdx.find(info.ifidx); it != interfacesByIdx.end())
     {
-        it->second->addrs.erase(info.ifaddr);
-        if (auto it = intfInfo.find(info.ifidx); it != intfInfo.end())
+        auto addrIt = it->second->addrs.find(info.ifaddr);
+        if (addrIt != it->second->addrs.end() &&
+            (it->second->nicEnabled() ||
+             addrIt->second->origin() != IP::AddressOrigin::Static))
         {
-            it->second.addrs.erase(info.ifaddr);
+            it->second->addrs.erase(addrIt);
         }
     }
 }
@@ -471,6 +477,10 @@ void Manager::removeDefGw(unsigned ifidx, stdplus::InAnyAddr addr)
                     if constexpr (std::is_same_v<stdplus::In4Addr,
                                                  decltype(addr)>)
                     {
+                        if (!it->second->nicEnabled() && !it->second->dhcp4())
+                        {
+                            return;
+                        }
                         stdplus::ToStrHandle<stdplus::ToStr<stdplus::In4Addr>>
                             tsh;
                         if (it->second->defaultGateway() == tsh(addr))
@@ -483,6 +493,11 @@ void Manager::removeDefGw(unsigned ifidx, stdplus::InAnyAddr addr)
                     {
                         static_assert(
                             std::is_same_v<stdplus::In6Addr, decltype(addr)>);
+                        if (!it->second->nicEnabled() &&
+                            !it->second->ipv6AcceptRA())
+                        {
+                            return;
+                        }
                         stdplus::ToStrHandle<stdplus::ToStr<stdplus::In6Addr>>
                             tsh;
                         if (it->second->defaultGateway6() == tsh(addr))

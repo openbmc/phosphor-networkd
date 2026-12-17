@@ -643,5 +643,45 @@ TEST_F(TestEthernetInterface, NicEnabledActivationPolicy)
     }
 }
 
+TEST_F(TestEthernetInterface, RestoreStaticIPAndGatewayWhenNICDisabled)
+{
+    auto confPath = config::pathForIntfConf(confDir, "test1");
+    {
+        std::ofstream ofs(confPath);
+        ofs << "[Match]\n"
+            << "Name=test1\n"
+            << "[Link]\n"
+            << "ActivationPolicy=down\n"
+            << "[Network]\n"
+            << "DHCP=false\n"
+            << "IPv6AcceptRA=false\n"
+            << "Address=192.168.1.50/24\n"
+            << "Address=2001:db8::50/64\n"
+            << "[Route]\n"
+            << "Gateway=192.168.1.1\n"
+            << "GatewayOnLink=true\n"
+            << "[Route]\n"
+            << "Gateway=2001:db8::1\n"
+            << "GatewayOnLink=true\n";
+    }
+
+    config::Parser parser(confPath);
+    AllIntfInfo info{InterfaceInfo{
+        .type = ARPHRD_ETHER, .idx = 2, .flags = 0, .name = "test1"}};
+    MockEthernetInterface intf(
+        bus, manager, info, sdbusplus::object_path("/xyz/openbmc_test/network"),
+        parser);
+
+    EXPECT_FALSE(intf.nicEnabled());
+    EXPECT_THAT(intf.addrs, UnorderedElementsAre(Key("192.168.1.50/24"_sub),
+                                                 Key("2001:db8::50/64"_sub)));
+    EXPECT_EQ(intf.addrs.at("192.168.1.50/24"_sub)->origin(),
+              IP::AddressOrigin::Static);
+    EXPECT_EQ(intf.addrs.at("2001:db8::50/64"_sub)->origin(),
+              IP::AddressOrigin::Static);
+    EXPECT_EQ(intf.defaultGateway(), "192.168.1.1");
+    EXPECT_EQ(intf.defaultGateway6(), "2001:db8::1");
+}
+
 } // namespace network
 } // namespace phosphor
