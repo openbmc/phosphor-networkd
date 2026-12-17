@@ -1,0 +1,9 @@
+Verified+1: OpenBMC CI <openbmcbump-ci@yahoo.com>
+Code-Review+1: rashidmp <rashidmp@ami.com>
+Code-Review+2: Ravi Teja <raviteja28031990@gmail.com>
+Submitted-by: <alex.ts.wang@fii-foxconn.com>
+Submitted-at: Thu, 17 Dec 2026 00:22:42 +0000
+Reviewed-on: https://gerrit.openbmc.org/c/openbmc/phosphor-networkd/+/98062
+Comments-Total: 5
+Project: openbmc/phosphor-networkd
+Branch: refs/heads/master
