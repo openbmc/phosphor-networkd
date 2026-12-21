@@ -185,7 +185,8 @@ Manager::Manager(stdplus::PinnedRef<sdbusplus::bus_t> bus,
 
 void Manager::createInterface(const AllIntfInfo& info, bool enabled)
 {
-    if (ignoredIntf.find(info.intf.idx) != ignoredIntf.end())
+    if (info.intf.idx == 0 ||
+        ignoredIntf.find(info.intf.idx) != ignoredIntf.end())
     {
         return;
     }
@@ -194,25 +195,12 @@ void Manager::createInterface(const AllIntfInfo& info, bool enabled)
     {
         if (info.intf.name && *info.intf.name != it->second->interfaceName())
         {
-            interfaces.erase(it->second->interfaceName());
+            auto oldName = it->second->interfaceName();
             interfacesByIdx.erase(it);
+            interfaces.erase(oldName);
         }
         else
         {
-            it->second->updateInfo(info.intf);
-            return;
-        }
-    }
-    else if (info.intf.name)
-    {
-        auto it = interfaces.find(*info.intf.name);
-        if (it != interfaces.end())
-        {
-            if (info.intf.vlan_id)
-            {
-                interfacesByIdx.insert_or_assign(info.intf.idx,
-                                                 it->second.get());
-            }
             it->second->updateInfo(info.intf);
             return;
         }
@@ -222,6 +210,21 @@ void Manager::createInterface(const AllIntfInfo& info, bool enabled)
         lg2::error("Can't create interface without name: {NET_IDX}", "NET_IDX",
                    info.intf.idx);
         return;
+    }
+    if (auto it = interfaces.find(*info.intf.name); it != interfaces.end())
+    {
+        auto* existing = it->second.get();
+        if (existing->getIfIdx() == 0 && info.intf.vlan_id)
+        {
+            interfacesByIdx.insert_or_assign(info.intf.idx, existing);
+            existing->updateInfo(info.intf);
+            return;
+        }
+        if (existing->getIfIdx() > 0)
+        {
+            interfacesByIdx.erase(existing->getIfIdx());
+        }
+        interfaces.erase(it);
     }
     config::Parser config(config::pathForIntfConf(confDir, *info.intf.name));
     auto intf = std::make_unique<EthernetInterface>(bus, *this, info, objPath,
@@ -236,6 +239,11 @@ void Manager::createInterface(const AllIntfInfo& info, bool enabled)
 
 void Manager::addInterface(const InterfaceInfo& info)
 {
+    if (info.idx == 0)
+    {
+        lg2::error("Ignoring interface with invalid index 0");
+        return;
+    }
     if (info.type != ARPHRD_ETHER)
     {
         ignoredIntf.emplace(info.idx);
@@ -277,41 +285,37 @@ void Manager::addInterface(const InterfaceInfo& info)
 
 void Manager::removeInterface(const InterfaceInfo& info)
 {
-    auto iit = interfacesByIdx.find(info.idx);
-    auto nit = interfaces.end();
-    if (info.name)
+    if (info.idx == 0)
     {
-        nit = interfaces.find(*info.name);
-        if (nit != interfaces.end() && iit != interfacesByIdx.end() &&
-            nit->second.get() != iit->second)
-        {
-            stdplus::print(stderr, "Removed interface desync detected\n");
-            fflush(stderr);
-            std::abort();
-        }
+        return;
     }
-    else if (iit != interfacesByIdx.end())
+    if (auto iit = interfacesByIdx.find(info.idx); iit != interfacesByIdx.end())
     {
-        for (nit = interfaces.begin(); nit != interfaces.end(); ++nit)
+        if (info.name)
         {
-            if (nit->second.get() == iit->second)
+            if (auto nit = interfaces.find(*info.name);
+                nit != interfaces.end() && nit->second.get() != iit->second)
             {
-                break;
+                stdplus::print(stderr, "Removed interface desync detected\n");
+                fflush(stderr);
+                std::abort();
             }
         }
-    }
-
-    if (iit != interfacesByIdx.end())
-    {
+        auto name = iit->second->interfaceName();
         interfacesByIdx.erase(iit);
+        interfaces.erase(name);
     }
     else
     {
+        if (info.name)
+        {
+            if (auto nit = interfaces.find(*info.name);
+                nit != interfaces.end() && nit->second->getIfIdx() == 0)
+            {
+                interfaces.erase(nit);
+            }
+        }
         ignoredIntf.erase(info.idx);
-    }
-    if (nit != interfaces.end())
-    {
-        interfaces.erase(nit);
     }
     intfInfo.erase(info.idx);
 }
