@@ -15,6 +15,7 @@
 #include <span>
 #include <sstream>
 #include <system_error>
+#include <utility>
 #include <vector>
 
 namespace phosphor
@@ -39,10 +40,10 @@ uint8_t NCSICommand::getChannel()
     return channel.value_or(CHANNEL_ID_NONE);
 }
 
-using CallBack = int (*)(struct nl_msg* msg, void* arg);
-
 namespace internal
 {
+
+using CallBack = int (*)(struct nl_msg* msg, void* arg);
 
 struct NCSIPacketHeader
 {
@@ -85,20 +86,15 @@ class NetlinkCommand
 using nlMsgPtr = std::unique_ptr<nl_msg, decltype(&::nlmsg_free)>;
 using nlSocketPtr = std::unique_ptr<nl_sock, decltype(&::nl_socket_free)>;
 
-struct infoCallBackContext
+int infoCallBack(struct nl_msg* msg, void* arg)
 {
-    InterfaceInfo* info;
-};
-
-CallBack infoCallBack = [](struct nl_msg* msg, void* arg) {
-    if (arg == nullptr)
+    auto* info = static_cast<infoCallBackContext*>(arg);
+    if (!info || !info->info)
     {
         std::cerr << "Internal error: invalid info callback context"
                   << std::endl;
         return -1;
     }
-
-    struct infoCallBackContext* info = (struct infoCallBackContext*)arg;
     using namespace phosphor::network::ncsi;
     auto nlh = nlmsg_hdr(msg);
 
@@ -121,6 +117,11 @@ CallBack infoCallBack = [](struct nl_msg* msg, void* arg) {
     };
 
     auto ret = genlmsg_parse(nlh, 0, tb, NCSI_ATTR_MAX, ncsiPolicy);
+    if (ret < 0)
+    {
+        std::cerr << "Failed to parse message" << std::endl;
+        return ret;
+    }
     if (!tb[NCSI_ATTR_PACKAGE_LIST])
     {
         std::cerr << "No Packages" << std::endl;
@@ -145,7 +146,7 @@ CallBack infoCallBack = [](struct nl_msg* msg, void* arg) {
             return -1;
         }
 
-        PackageInfo pkg;
+        PackageInfo pkg{};
 
         if (packagetb[NCSI_PKG_ATTR_ID])
         {
@@ -162,74 +163,80 @@ CallBack infoCallBack = [](struct nl_msg* msg, void* arg) {
             pkg.forced = true;
         }
 
-        auto channelListTarget = static_cast<nlattr*>(
-            nla_data(packagetb[NCSI_PKG_ATTR_CHANNEL_LIST]));
-
-        auto channelrem = nla_len(packagetb[NCSI_PKG_ATTR_CHANNEL_LIST]);
-        nla_for_each_nested(channelListTarget,
-                            packagetb[NCSI_PKG_ATTR_CHANNEL_LIST], channelrem)
+        if (packagetb[NCSI_PKG_ATTR_CHANNEL_LIST])
         {
-            ret = nla_parse_nested(channeltb, NCSI_CHANNEL_ATTR_MAX,
-                                   channelListTarget, channelPolicy);
-            if (ret < 0)
+            nlattr* channelListTarget = nullptr;
+            int channelrem = 0;
+            nla_for_each_nested(channelListTarget,
+                                packagetb[NCSI_PKG_ATTR_CHANNEL_LIST],
+                                channelrem)
             {
-                std::cerr << "Failed to parse channel nested" << std::endl;
-                continue;
-            }
-
-            ChannelInfo chan{};
-
-            if (channeltb[NCSI_CHANNEL_ATTR_ID])
-            {
-                chan.id = nla_get_u32(channeltb[NCSI_CHANNEL_ATTR_ID]);
-                chan.active = !!channeltb[NCSI_CHANNEL_ATTR_ACTIVE];
-                chan.forced = !!channeltb[NCSI_CHANNEL_ATTR_FORCED];
-            }
-            else
-            {
-                std::cout << "Channel with no ID" << std::endl;
-                continue;
-            }
-
-            if (channeltb[NCSI_CHANNEL_ATTR_VERSION_MAJOR])
-            {
-                chan.version_major =
-                    nla_get_u32(channeltb[NCSI_CHANNEL_ATTR_VERSION_MAJOR]);
-            }
-            if (channeltb[NCSI_CHANNEL_ATTR_VERSION_MINOR])
-            {
-                chan.version_minor =
-                    nla_get_u32(channeltb[NCSI_CHANNEL_ATTR_VERSION_MINOR]);
-            }
-            if (channeltb[NCSI_CHANNEL_ATTR_VERSION_STR])
-            {
-                chan.version =
-                    nla_get_string(channeltb[NCSI_CHANNEL_ATTR_VERSION_STR]);
-            }
-            if (channeltb[NCSI_CHANNEL_ATTR_LINK_STATE])
-            {
-                chan.link_state =
-                    nla_get_u32(channeltb[NCSI_CHANNEL_ATTR_LINK_STATE]);
-            }
-            if (channeltb[NCSI_CHANNEL_ATTR_VLAN_LIST])
-            {
-                auto vids = channeltb[NCSI_CHANNEL_ATTR_VLAN_LIST];
-                auto vid = static_cast<nlattr*>(nla_data(vids));
-                auto len = nla_len(vids);
-                while (nla_ok(vid, len))
+                ret = nla_parse_nested(channeltb, NCSI_CHANNEL_ATTR_MAX,
+                                       channelListTarget, channelPolicy);
+                if (ret < 0)
                 {
-                    auto id = nla_get_u16(vid);
-                    chan.vlan_ids.push_back(id);
-                    vid = nla_next(vid, &len);
+                    std::cerr << "Failed to parse channel nested" << std::endl;
+                    continue;
                 }
+
+                ChannelInfo chan{};
+
+                if (channeltb[NCSI_CHANNEL_ATTR_ID])
+                {
+                    chan.id = nla_get_u32(channeltb[NCSI_CHANNEL_ATTR_ID]);
+                    chan.active = !!channeltb[NCSI_CHANNEL_ATTR_ACTIVE];
+                    chan.forced = !!channeltb[NCSI_CHANNEL_ATTR_FORCED];
+                }
+                else
+                {
+                    std::cout << "Channel with no ID" << std::endl;
+                    continue;
+                }
+
+                if (channeltb[NCSI_CHANNEL_ATTR_VERSION_MAJOR])
+                {
+                    chan.version_major =
+                        nla_get_u32(channeltb[NCSI_CHANNEL_ATTR_VERSION_MAJOR]);
+                }
+                if (channeltb[NCSI_CHANNEL_ATTR_VERSION_MINOR])
+                {
+                    chan.version_minor =
+                        nla_get_u32(channeltb[NCSI_CHANNEL_ATTR_VERSION_MINOR]);
+                }
+                if (channeltb[NCSI_CHANNEL_ATTR_VERSION_STR])
+                {
+                    chan.version = nla_get_string(
+                        channeltb[NCSI_CHANNEL_ATTR_VERSION_STR]);
+                }
+                if (channeltb[NCSI_CHANNEL_ATTR_LINK_STATE])
+                {
+                    chan.link_state =
+                        nla_get_u32(channeltb[NCSI_CHANNEL_ATTR_LINK_STATE]);
+                }
+                if (channeltb[NCSI_CHANNEL_ATTR_VLAN_LIST])
+                {
+                    auto vids = channeltb[NCSI_CHANNEL_ATTR_VLAN_LIST];
+                    auto vid = static_cast<nlattr*>(nla_data(vids));
+                    auto len = nla_len(vids);
+                    while (nla_ok(vid, len))
+                    {
+                        auto id = nla_get_u16(vid);
+                        chan.vlan_ids.push_back(id);
+                        vid = nla_next(vid, &len);
+                    }
+                }
+                pkg.channels.push_back(chan);
             }
-            pkg.channels.push_back(chan);
+        }
+        else
+        {
+            std::cerr << "No Channels" << std::endl;
         }
 
-        info->info->packages.push_back(pkg);
+        info->info->packages.push_back(std::move(pkg));
     }
     return static_cast<int>(NL_STOP);
-};
+}
 
 struct sendCallBackContext
 {
