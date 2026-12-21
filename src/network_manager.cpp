@@ -21,6 +21,7 @@
 #include <stdplus/str/cat.hpp>
 #include <xyz/openbmc_project/Common/error.hpp>
 
+#include <algorithm>
 #include <filesystem>
 #include <format>
 #include <fstream>
@@ -183,6 +184,23 @@ Manager::Manager(stdplus::PinnedRef<sdbusplus::bus_t> bus,
     hostnameManager->initialize();
 }
 
+static bool isInterfaceIndexed(
+    const std::unordered_map<unsigned, EthernetInterface*>& byIdx,
+    const EthernetInterface* ptr)
+{
+    return std::any_of(byIdx.begin(), byIdx.end(), [ptr](const auto& entry) {
+        return entry.second == ptr;
+    });
+}
+
+static void eraseInterfaceByPtr(
+    std::unordered_map<unsigned, EthernetInterface*>& byIdx,
+    const EthernetInterface* ptr)
+{
+    std::erase_if(byIdx,
+                  [ptr](const auto& entry) { return entry.second == ptr; });
+}
+
 void Manager::createInterface(const AllIntfInfo& info, bool enabled)
 {
     if (ignoredIntf.find(info.intf.idx) != ignoredIntf.end())
@@ -194,25 +212,13 @@ void Manager::createInterface(const AllIntfInfo& info, bool enabled)
     {
         if (info.intf.name && *info.intf.name != it->second->interfaceName())
         {
-            interfaces.erase(it->second->interfaceName());
-            interfacesByIdx.erase(it);
+            auto* oldPtr = it->second;
+            auto oldName = oldPtr->interfaceName();
+            eraseInterfaceByPtr(interfacesByIdx, oldPtr);
+            interfaces.erase(oldName);
         }
         else
         {
-            it->second->updateInfo(info.intf);
-            return;
-        }
-    }
-    else if (info.intf.name)
-    {
-        auto it = interfaces.find(*info.intf.name);
-        if (it != interfaces.end())
-        {
-            if (info.intf.vlan_id)
-            {
-                interfacesByIdx.insert_or_assign(info.intf.idx,
-                                                 it->second.get());
-            }
             it->second->updateInfo(info.intf);
             return;
         }
@@ -222,6 +228,18 @@ void Manager::createInterface(const AllIntfInfo& info, bool enabled)
         lg2::error("Can't create interface without name: {NET_IDX}", "NET_IDX",
                    info.intf.idx);
         return;
+    }
+    if (auto it = interfaces.find(*info.intf.name); it != interfaces.end())
+    {
+        auto* existing = it->second.get();
+        if (!isInterfaceIndexed(interfacesByIdx, existing) && info.intf.vlan_id)
+        {
+            interfacesByIdx.insert_or_assign(info.intf.idx, existing);
+            existing->updateInfo(info.intf);
+            return;
+        }
+        eraseInterfaceByPtr(interfacesByIdx, existing);
+        interfaces.erase(it);
     }
     config::Parser config(config::pathForIntfConf(confDir, *info.intf.name));
     auto intf = std::make_unique<EthernetInterface>(bus, *this, info, objPath,
@@ -289,6 +307,11 @@ void Manager::removeInterface(const InterfaceInfo& info)
             fflush(stderr);
             std::abort();
         }
+        if (nit != interfaces.end() && iit == interfacesByIdx.end() &&
+            isInterfaceIndexed(interfacesByIdx, nit->second.get()))
+        {
+            nit = interfaces.end();
+        }
     }
     else if (iit != interfacesByIdx.end())
     {
@@ -303,7 +326,7 @@ void Manager::removeInterface(const InterfaceInfo& info)
 
     if (iit != interfacesByIdx.end())
     {
-        interfacesByIdx.erase(iit);
+        eraseInterfaceByPtr(interfacesByIdx, iit->second);
     }
     else
     {

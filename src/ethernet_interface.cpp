@@ -1236,13 +1236,17 @@ void EthernetInterface::VlanProperties::delete_()
     std::filesystem::remove(config::pathForIntfConf(confDir, intf), ec);
     std::filesystem::remove(config::pathForIntfDev(confDir, intf), ec);
 
-    if (eth.get().ifIdx > 0)
+    auto& mgr = eth.get().manager.get();
+    std::erase_if(mgr.interfacesByIdx, [ptr = &eth.get()](const auto& entry) {
+        return entry.second == ptr;
+    });
+    auto it = mgr.interfaces.find(intf);
+    std::unique_ptr<EthernetInterface> obj;
+    if (it != mgr.interfaces.end() && it->second.get() == &eth.get())
     {
-        eth.get().manager.get().interfacesByIdx.erase(eth.get().ifIdx);
+        obj = std::move(it->second);
+        mgr.interfaces.erase(it);
     }
-    auto it = eth.get().manager.get().interfaces.find(intf);
-    auto obj = std::move(it->second);
-    eth.get().manager.get().interfaces.erase(it);
 
     // Write an updated parent interface since it has a VLAN entry
     for (const auto& [_, intf] : eth.get().manager.get().interfaces)
