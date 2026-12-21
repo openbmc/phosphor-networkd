@@ -20,6 +20,18 @@ namespace network
 {
 namespace netlink
 {
+namespace
+{
+
+constexpr size_t alignedConsume(size_t available, size_t len,
+                                size_t align) noexcept
+{
+    const size_t pad = (align - (len % align)) % align;
+    return (available - len < pad) ? available : len + pad;
+}
+
+} // namespace
+
 namespace detail
 {
 
@@ -40,7 +52,8 @@ void processMsg(std::string_view& msgs, bool& done, ReceiveCallback cb)
                         hdr.nlmsg_len));
     }
     auto msg = msgs.substr(NLMSG_HDRLEN, hdr.nlmsg_len - NLMSG_HDRLEN);
-    msgs.remove_prefix(NLMSG_ALIGN(hdr.nlmsg_len));
+    msgs.remove_prefix(
+        alignedConsume(msgs.size(), hdr.nlmsg_len, NLMSG_ALIGNTO));
 
     // Figure out how to handle the individual message
     bool doCallback = true;
@@ -182,7 +195,7 @@ size_t receive(int sock, ReceiveCallback cb)
 
 std::tuple<rtattr, std::string_view> extractRtAttr(std::string_view& data)
 {
-    const auto& hdr = stdplus::raw::refFrom<rtattr, Aligned>(data);
+    const auto hdr = stdplus::raw::copyFrom<rtattr>(data);
     if (hdr.rta_len < RTA_LENGTH(0))
     {
         throw std::runtime_error(std::format(
@@ -195,7 +208,7 @@ std::tuple<rtattr, std::string_view> extractRtAttr(std::string_view& data)
                         hdr.rta_len));
     }
     auto attr = data.substr(RTA_LENGTH(0), hdr.rta_len - RTA_LENGTH(0));
-    data.remove_prefix(RTA_ALIGN(hdr.rta_len));
+    data.remove_prefix(alignedConsume(data.size(), hdr.rta_len, RTA_ALIGNTO));
     return {hdr, attr};
 }
 

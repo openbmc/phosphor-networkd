@@ -5,6 +5,9 @@
 
 #include <stdplus/raw.hpp>
 
+#include <cstring>
+#include <string>
+
 #include <gtest/gtest.h>
 
 namespace phosphor::network::netlink
@@ -166,6 +169,54 @@ TEST(NeighFromRtm, Full)
     auto ret = neighFromRtm(stdplus::raw::asView<char>(msg));
     EXPECT_EQ("192.168.1.20"_ip, ret.addr);
     EXPECT_EQ((ether_addr{1, 2, 3, 4, 5, 6}), ret.mac);
+}
+
+TEST(AddrFromRtm, UnpaddedTrailingAttr)
+{
+    ifaddrmsg ifa{};
+    ifa.ifa_family = AF_INET;
+    ifa.ifa_prefixlen = 24;
+    rtattr addrHdr{};
+    addrHdr.rta_type = IFA_ADDRESS;
+    addrHdr.rta_len = RTA_LENGTH(4);
+    const uint8_t addr[4] = {192, 168, 1, 20};
+    rtattr extraHdr{};
+    extraHdr.rta_type = IFA_UNSPEC;
+    extraHdr.rta_len = RTA_LENGTH(1);
+
+    std::string buf(NLMSG_ALIGN(sizeof(ifa)) + RTA_SPACE(sizeof(addr)) +
+                        RTA_LENGTH(1),
+                    '\0');
+    size_t off = 0;
+    std::memcpy(buf.data() + off, &ifa, sizeof(ifa));
+    off += NLMSG_ALIGN(sizeof(ifa));
+    std::memcpy(buf.data() + off, &addrHdr, sizeof(addrHdr));
+    std::memcpy(buf.data() + off + RTA_LENGTH(0), addr, sizeof(addr));
+    off += RTA_SPACE(sizeof(addr));
+    std::memcpy(buf.data() + off, &extraHdr, sizeof(extraHdr));
+    buf[off + RTA_LENGTH(0)] = 0x5a;
+
+    auto ret = addrFromRtm(buf);
+    EXPECT_EQ("192.168.1.20/24"_sub, ret.ifaddr);
+}
+
+TEST(GatewayFromRtm, UnpaddedTrailingAttr)
+{
+    rtmsg rtm{};
+    rtm.rtm_table = RT_TABLE_MAIN;
+    rtm.rtm_dst_len = 0;
+    rtm.rtm_family = AF_INET;
+    rtattr extraHdr{};
+    extraHdr.rta_type = RTA_UNSPEC;
+    extraHdr.rta_len = RTA_LENGTH(1);
+
+    std::string buf(NLMSG_ALIGN(sizeof(rtm)) + RTA_LENGTH(1), '\0');
+    std::memcpy(buf.data(), &rtm, sizeof(rtm));
+    std::memcpy(buf.data() + NLMSG_ALIGN(sizeof(rtm)), &extraHdr,
+                sizeof(extraHdr));
+    buf[NLMSG_ALIGN(sizeof(rtm)) + RTA_LENGTH(0)] = 0x5a;
+
+    EXPECT_EQ(std::nullopt, gatewayFromRtm(buf));
 }
 
 } // namespace phosphor::network::netlink

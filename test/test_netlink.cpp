@@ -227,6 +227,31 @@ TEST(ExtractMsgs, MultiMsgInvalid)
     EXPECT_FALSE(done);
 }
 
+TEST(ExtractMsgs, UnpaddedTrailingMsg)
+{
+    nlmsghdr hdr{};
+    constexpr char payload = 'x';
+    hdr.nlmsg_len = NLMSG_LENGTH(sizeof(payload));
+    hdr.nlmsg_type = RTM_NEWLINK;
+    std::string buf(hdr.nlmsg_len, '\0');
+    std::memcpy(buf.data(), &hdr, sizeof(hdr));
+    buf[NLMSG_HDRLEN] = payload;
+
+    std::string_view data = buf;
+    size_t cbCalls = 0;
+    std::string_view dataOut;
+    auto cb = [&](const nlmsghdr&, std::string_view msg) {
+        dataOut = msg;
+        cbCalls++;
+    };
+    bool done = true;
+    processMsg(data, done, cb);
+    EXPECT_EQ(0, data.size());
+    EXPECT_EQ(1, cbCalls);
+    EXPECT_EQ("x", dataOut);
+    EXPECT_TRUE(done);
+}
+
 } // namespace detail
 
 TEST(ExtractRtAttr, TooSmall)
@@ -290,6 +315,27 @@ TEST(ExtractRtAttr, SomeData)
     EXPECT_EQ(0, memcmp(&attrbuf, attr.data(), sizeof(attrbuf)));
     EXPECT_EQ(sizeof(nextbuf), data.size());
     EXPECT_EQ(0, memcmp(&nextbuf, data.data(), sizeof(nextbuf)));
+}
+
+TEST(ExtractRtAttr, UnpaddedTrailingAttr)
+{
+    const char payload[] = "a";
+    rtattr rta{};
+    rta.rta_type = 7;
+    rta.rta_len = RTA_LENGTH(1);
+
+    for (size_t extra = 0; extra < RTA_ALIGNTO; ++extra)
+    {
+        std::string buf(rta.rta_len + extra, '\0');
+        std::memcpy(buf.data(), &rta, sizeof(rta));
+        buf[RTA_LENGTH(0)] = payload[0];
+        std::string_view data = buf;
+
+        auto [hdr, attr] = extractRtAttr(data);
+        EXPECT_EQ(0, std::memcmp(&rta, &hdr, sizeof(rta)));
+        EXPECT_EQ("a", attr);
+        EXPECT_TRUE(data.empty());
+    }
 }
 
 class PerformRequest : public testing::Test

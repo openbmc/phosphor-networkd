@@ -5,6 +5,7 @@
 #include <stdplus/function_view.hpp>
 #include <stdplus/raw.hpp>
 
+#include <algorithm>
 #include <string_view>
 #include <tuple>
 #include <type_traits>
@@ -47,7 +48,7 @@ template <typename T>
 constexpr const T& extractRtData(std::string_view& data)
 {
     const T& ret = stdplus::raw::refFrom<T, stdplus::raw::Aligned>(data);
-    data.remove_prefix(NLMSG_ALIGN(sizeof(T)));
+    data.remove_prefix(std::min<size_t>(data.size(), NLMSG_ALIGN(sizeof(T))));
     return ret;
 }
 
