@@ -94,6 +94,12 @@ class EthernetInterface : public Ifaces
     /** @brief Network Manager object. */
     stdplus::PinnedRef<Manager> manager;
 
+    /** @brief Gets the interface index (0 for pending VLANs). */
+    inline unsigned getIfIdx() const noexcept
+    {
+        return ifIdx;
+    }
+
     /** @brief Persistent map of IPAddress dbus objects and their names */
     std::unordered_map<stdplus::SubnetAny, std::unique_ptr<IPAddress>> addrs;
 
