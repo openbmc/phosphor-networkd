@@ -89,3 +89,21 @@ endforeach
 if (get_option('hyp-nw-config') == true)
     subdir('ibm/hypervisor-network-mgr-test')
 endif
+
+test(
+    'ncsi_util',
+    executable(
+        'ncsi_util',
+        'test_ncsi_util.cpp',
+        '../src/ncsi_util.cpp',
+        implicit_include_directories: false,
+        include_directories: include_directories('../src'),
+        dependencies: [
+            gtest,
+            dependency('libnl-3.0'),
+            dependency('libnl-genl-3.0'),
+            dependency('phosphor-logging'),
+            dependency('stdplus'),
+        ],
+    ),
+)
