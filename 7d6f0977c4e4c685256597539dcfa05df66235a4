@@ -1,0 +1,55 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "f6797083_1dbe80f1",
+        "filename": "src/netlink.cpp",
+        "patchSetId": 1
+      },
+      "lineNbr": 26,
+      "author": {
+        "id": 1000188
+      },
+      "writtenOn": "2026-12-21T18:58:20Z",
+      "side": 1,
+      "message": "Do we need `alignedConsume` here? `hdr.rta_len` is `uint16_t`, so `RTA_ALIGN(hdr.rta_len)` can never overflow, and `processMsg` already checked `msgs.size() \u003e\u003d hdr.nlmsg_len`, so `NLMSG_ALIGN(hdr.nlmsg_len)` can\u0027t wrap on any real netlink buffer either (or guard `hdr.nlmsg_len` once if worried about 4 GiB fuzz inputs on 64-bit). Using `std::min\u003csize_t\u003e(data.size(), RTA_ALIGN(hdr.rta_len))` and `std::min\u003csize_t\u003e(msgs.size(), NLMSG_ALIGN(hdr.nlmsg_len))` directly is simpler, uses the kernel macros, and matches `extractRtData` in `netlink.hpp`.",
+      "revId": "7d6f0977c4e4c685256597539dcfa05df66235a4",
+      "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "8ff841ad_6875aebe",
+        "filename": "src/netlink.cpp",
+        "patchSetId": 1
+      },
+      "lineNbr": 198,
+      "author": {
+        "id": 1000188
+      },
+      "writtenOn": "2026-12-21T18:58:20Z",
+      "side": 1,
+      "message": "`copyFrom\u003crtattr\u003e` is free here since we return `rtattr` by value anyway, so this part is fine. Note though that inside an aligned netlink buffer `rtattr` is always 4-byte aligned by the kernel ABI, so `data` can only be misaligned if the caller buffer itself isn\u0027t aligned (like `receive()`\u0027s `buf`, which is missing `alignas(NLMSG_ALIGNTO)`, or fuzz inputs). If callers can pass unaligned `string_view`s, `processMsg` (`refFrom\u003cnlmsghdr, Aligned\u003e` / `refFrom\u003cnlmsgerr, Aligned\u003e`) and `extractRtData` (`refFrom\u003cT, Aligned\u003e`) still have the same UB.",
+      "revId": "7d6f0977c4e4c685256597539dcfa05df66235a4",
+      "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "0316747e_1fcd316a",
+        "filename": "test/test_rtnetlink.cpp",
+        "patchSetId": 1
+      },
+      "lineNbr": 187,
+      "author": {
+        "id": 1000188
+      },
+      "writtenOn": "2026-12-21T18:58:20Z",
+      "side": 1,
+      "message": "Nit: `extractRtData` uses `stdplus::raw::Aligned`, so the other tests in this file align their buffers with `alignas(NLMSG_ALIGNTO)`. `std::string` happens to heap-align here on libstdc++ (\u003e15 bytes), but could be misaligned under libc++ SSO if `extractRtData` stays `Aligned`.",
+      "revId": "7d6f0977c4e4c685256597539dcfa05df66235a4",
+      "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
+    }
+  ]
+}
