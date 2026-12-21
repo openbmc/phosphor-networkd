@@ -287,6 +287,16 @@ class EthernetInterface : public Ifaces
 
     std::optional<dhcp::Configuration> dhcp4Conf, dhcp6Conf;
 
+  public:
+    /** @brief True when the IPv4 default gateway is owned by DHCP, i.e.
+     *         DHCPv4 is on and UseGateway is true. */
+    bool dhcp4OwnsGateway() const
+    {
+        return dhcp4() && dhcp4Conf->gatewayEnabled();
+    }
+
+  private:
+
     friend class TestEthernetInterface;
     friend class TestNetworkManager;
 

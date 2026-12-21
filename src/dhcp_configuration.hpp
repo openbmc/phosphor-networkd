@@ -75,12 +75,21 @@ class Configuration : public Iface
      */
     bool sendHostNameEnabled(bool value) override;
 
+    /** @brief If true then the default gateway received from the DHCP
+     *         server will be used (systemd-networkd UseGateway). If false
+     *         a statically configured gateway is kept and the DHCP
+     *         supplied one is ignored.
+     *  @param[in] value - true if the gateway is taken from DHCP server.
+     */
+    bool gatewayEnabled(bool value) override;
+
     /* @brief Ethernet Interface needed the below function to know the
      *        value of the properties (ntpEnabled,dnsEnabled,hostnameEnabled
               sendHostNameEnabled).
      *
      */
     using ConfigIntf::dnsEnabled;
+    using ConfigIntf::gatewayEnabled;
     using ConfigIntf::domainEnabled;
     using ConfigIntf::hostNameEnabled;
     using ConfigIntf::ntpEnabled;

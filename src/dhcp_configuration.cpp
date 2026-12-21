@@ -30,6 +30,7 @@ Configuration::Configuration(
     ConfigIntf::hostNameEnabled(getDHCPProp(conf, type, "UseHostname"), true);
     ConfigIntf::sendHostNameEnabled(getDHCPProp(conf, type, "SendHostname"),
                                     true);
+    ConfigIntf::gatewayEnabled(getDHCPProp(conf, type, "UseGateway"), true);
 
     emit_object_added();
 }
@@ -45,6 +46,20 @@ bool Configuration::sendHostNameEnabled(bool value)
     parent.get().writeConfigurationFile();
     parent.get().reloadConfigs();
     return name;
+}
+
+bool Configuration::gatewayEnabled(bool value)
+{
+    if (value == gatewayEnabled())
+    {
+        return value;
+    }
+
+    auto gw = ConfigIntf::gatewayEnabled(value);
+    parent.get().writeConfigurationFile();
+    parent.get().reloadConfigs();
+
+    return gw;
 }
 
 bool Configuration::hostNameEnabled(bool value)

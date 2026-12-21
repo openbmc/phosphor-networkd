@@ -473,7 +473,9 @@ void Manager::removeDefGw(unsigned ifidx, stdplus::InAnyAddr addr)
                     {
                         stdplus::ToStrHandle<stdplus::ToStr<stdplus::In4Addr>>
                             tsh;
-                        if (it->second->defaultGateway() == tsh(addr))
+                        // Keep the static gateway when it is not DHCP owned
+                        if (it->second->dhcp4OwnsGateway() &&
+                            it->second->defaultGateway() == tsh(addr))
                         {
                             it->second->EthernetInterfaceIntf::defaultGateway(
                                 "");

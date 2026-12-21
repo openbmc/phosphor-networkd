@@ -999,7 +999,10 @@ void EthernetInterface::writeConfigurationFile()
             }
         }
         {
-            if (!dhcp4())
+            // The static gateway is kept in the config whenever DHCP is off
+            // or DHCP is not allowed to supply the gateway (UseGateway=no),
+            // so that disabling DHCP never drops it.
+            if (!dhcp4() || !dhcp4Conf->gatewayEnabled())
             {
                 auto gateway4 = EthernetInterfaceIntf::defaultGateway();
                 if (!gateway4.empty())
@@ -1042,6 +1045,7 @@ void EthernetInterface::writeConfigurationFile()
         dhcp4["UseHostname"].emplace_back(tfStr(dhcp4Conf->hostNameEnabled()));
         dhcp4["SendHostname"].emplace_back(
             tfStr(dhcp4Conf->sendHostNameEnabled()));
+        dhcp4["UseGateway"].emplace_back(tfStr(dhcp4Conf->gatewayEnabled()));
     }
     {
         auto& dhcp6 = config.map["DHCPv6"].emplace_back();
