@@ -7,8 +7,10 @@
 #include <stdplus/fd/ops.hpp>
 #include <stdplus/raw.hpp>
 
+#include <algorithm>
 #include <array>
 #include <format>
+#include <limits>
 #include <stdexcept>
 #include <system_error>
 
@@ -39,8 +41,18 @@ void processMsg(std::string_view& msgs, bool& done, ReceiveCallback cb)
             std::format("not enough message for nlmsg: {} < {}", msgs.size(),
                         hdr.nlmsg_len));
     }
+    constexpr auto maxNlmsgLen =
+        std::numeric_limits<decltype(hdr.nlmsg_len)>::max() -
+        (NLMSG_ALIGNTO - 1);
+    if (hdr.nlmsg_len > maxNlmsgLen)
+    {
+        throw std::runtime_error(
+            std::format("nlmsg length exceeds alignment limit: {} > {}",
+                        hdr.nlmsg_len, maxNlmsgLen));
+    }
     auto msg = msgs.substr(NLMSG_HDRLEN, hdr.nlmsg_len - NLMSG_HDRLEN);
-    msgs.remove_prefix(NLMSG_ALIGN(hdr.nlmsg_len));
+    msgs.remove_prefix(
+        std::min<size_t>(msgs.size(), NLMSG_ALIGN(hdr.nlmsg_len)));
 
     // Figure out how to handle the individual message
     bool doCallback = true;
@@ -182,7 +194,7 @@ size_t receive(int sock, ReceiveCallback cb)
 
 std::tuple<rtattr, std::string_view> extractRtAttr(std::string_view& data)
 {
-    const auto& hdr = stdplus::raw::refFrom<rtattr, Aligned>(data);
+    const auto hdr = stdplus::raw::copyFrom<rtattr>(data);
     if (hdr.rta_len < RTA_LENGTH(0))
     {
         throw std::runtime_error(std::format(
@@ -195,7 +207,7 @@ std::tuple<rtattr, std::string_view> extractRtAttr(std::string_view& data)
                         hdr.rta_len));
     }
     auto attr = data.substr(RTA_LENGTH(0), hdr.rta_len - RTA_LENGTH(0));
-    data.remove_prefix(RTA_ALIGN(hdr.rta_len));
+    data.remove_prefix(std::min<size_t>(data.size(), RTA_ALIGN(hdr.rta_len)));
     return {hdr, attr};
 }
 
