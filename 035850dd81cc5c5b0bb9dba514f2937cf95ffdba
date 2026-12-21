@@ -1,0 +1,55 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "901659ec_e9d3a98a",
+        "filename": "src/ncsi_util.cpp",
+        "patchSetId": 1
+      },
+      "lineNbr": 95,
+      "author": {
+        "id": 1000188
+      },
+      "writtenOn": "2026-12-21T18:59:32Z",
+      "side": 1,
+      "message": "Nit: Can combine this with the `arg \u003d\u003d nullptr` check above (`auto* info \u003d static_cast\u003cinfoCallBackContext*\u003e(arg); if (!info || !info-\u003einfo)`) to avoid duplicating the error block.",
+      "revId": "035850dd81cc5c5b0bb9dba514f2937cf95ffdba",
+      "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "c7df231a_5bfa5ed5",
+        "filename": "src/ncsi_util.cpp",
+        "patchSetId": 1
+      },
+      "lineNbr": 178,
+      "author": {
+        "id": 1000188
+      },
+      "writtenOn": "2026-12-21T18:59:32Z",
+      "side": 1,
+      "message": "`nla_data(nla)` in libnl is just `(char*)nla + NLA_HDRLEN`, so once `packagetb[NCSI_PKG_ATTR_CHANNEL_LIST]` is non-null this check can never trigger. Also `nla_for_each_nested` immediately overwrites both `channelListTarget` and `channelrem` in its `for` header, so the `nla_data`/`nla_len` calls above it are redundant.\n\nIf we wrap the loop in `if (packagetb[NCSI_PKG_ATTR_CHANNEL_LIST])` (with an `else` log if desired), we drop the dead check, avoid duplicating `packages.push_back(pkg)`, and can `push_back(std::move(pkg))` once at the end. (The kernel\u0027s `ncsi_write_package_info()` always emits `NCSI_PKG_ATTR_CHANNEL_LIST` even when a package has no channels, so returning `-1` like missing `NCSI_ATTR_PACKAGE_LIST` would also be reasonable.)",
+      "revId": "035850dd81cc5c5b0bb9dba514f2937cf95ffdba",
+      "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "7039faae_f309a2ff",
+        "filename": "src/ncsi_util.hpp",
+        "patchSetId": 1
+      },
+      "lineNbr": 45,
+      "author": {
+        "id": 1000188
+      },
+      "writtenOn": "2026-12-21T18:59:32Z",
+      "side": 1,
+      "message": "Nit: Move `CallBack` into `namespace internal` so we don\u0027t expose an internal libnl callback typedef in the public `ncsi` namespace. Declaring `int infoCallBack(struct nl_msg* msg, void* arg);` as a regular function avoids exporting `CallBack` and avoids a mutable global function pointer altogether.",
+      "revId": "035850dd81cc5c5b0bb9dba514f2937cf95ffdba",
+      "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
+    }
+  ]
+}
