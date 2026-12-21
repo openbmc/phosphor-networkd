@@ -1,6 +1,23 @@
 {
   "comments": [
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "8fd6c2d6_7941e19c",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 5
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1002520
+      },
+      "writtenOn": "2026-12-21T07:11:54Z",
+      "side": 1,
+      "message": "Hi @ratankgupta31@gmail.com @wak@google.com @raviteja28031990@gmail.com, Could you help review this patch when you have a chance? Thanks!",
+      "revId": "08755438094fdd65f1fc21f4cf68f2065bae68c1",
+      "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "e6ace1af_b4591326",
@@ -20,6 +37,24 @@
     {
       "unresolved": true,
       "key": {
+        "uuid": "6e5b109f_45283d03",
+        "filename": "src/inventory_mac.cpp",
+        "patchSetId": 5
+      },
+      "lineNbr": 93,
+      "author": {
+        "id": 1002520
+      },
+      "writtenOn": "2026-12-21T07:11:54Z",
+      "side": 1,
+      "message": "Good catch! EthernetInterface::macAddress() updates the MAC address and child VLANs before writing the config, but doesn\u0027t roll back those changes if the write fails.\n\nSince this is an existing issue that affects all callers, I\u0027d prefer to fix the rollback in a separate patch and keep this one focused on inventory MAC sync. I think inventory_mac.cpp should rely on EthernetInterface::macAddress() rather than checking the .network files directly.\nWhat do you think?",
+      "parentUuid": "e6ace1af_b4591326",
+      "revId": "08755438094fdd65f1fc21f4cf68f2065bae68c1",
+      "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
+    },
+    {
+      "unresolved": true,
+      "key": {
         "uuid": "e2990e39_adde34ad",
         "filename": "src/inventory_mac.cpp",
         "patchSetId": 5
@@ -31,6 +66,24 @@
       "writtenOn": "2026-12-16T13:12:49Z",
       "side": 1,
       "message": "Could this callback handle an empty inventory name by checking that exactly one inventory network object exists, as the startup lookup does?",
+      "revId": "08755438094fdd65f1fc21f4cf68f2065bae68c1",
+      "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "0f0231f9_bfd1ff8b",
+        "filename": "src/inventory_mac.cpp",
+        "patchSetId": 5
+      },
+      "lineNbr": 258,
+      "author": {
+        "id": 1002520
+      },
+      "writtenOn": "2026-12-21T07:11:54Z",
+      "side": 1,
+      "message": "I\u0027m not certain how other legacy platforms use empty inventory names, so I prefer not to change the existing behavior in registerSignals(). \n\ngetFromInventory() only keeps interfaceName.empty() \u0026\u0026 1 \u003d\u003d objectTree.size() to preserve the existing single-object startup fallback, while registerSignals() did not match empty names previously either. I\u0027d prefer to keep this patch focused on multi-interface synchronization rather than introducing new empty-name handling in the signal callback.",
+      "parentUuid": "e2990e39_adde34ad",
       "revId": "08755438094fdd65f1fc21f4cf68f2065bae68c1",
       "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
     }
