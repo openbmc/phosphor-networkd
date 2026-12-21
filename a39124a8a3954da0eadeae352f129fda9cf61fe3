@@ -1,0 +1,58 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "e139931f_e01c70c0",
+        "filename": "src/netlink.cpp",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1001693
+      },
+      "writtenOn": "2026-12-21T22:05:37Z",
+      "side": 1,
+      "message": "Good catch — kept copyFrom\u003crtattr\u003e here and aligned the new test buffers. Leaving receive()\u0027s buf and processMsg()/extractRtData() alignment for a follow-up CL to keep this change minimal.",
+      "parentUuid": "8ff841ad_6875aebe",
+      "revId": "a39124a8a3954da0eadeae352f129fda9cf61fe3",
+      "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "6f85c0c1_5fd96454",
+        "filename": "src/netlink.cpp",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1001693
+      },
+      "writtenOn": "2026-12-21T22:05:37Z",
+      "side": 1,
+      "message": "Done — removed alignedConsume and switched to std::min\u003csize_t\u003e with NLMSG_ALIGN/RTA_ALIGN (plus a guard against 32-bit NLMSG_ALIGN wrap on hdr.nlmsg_len).",
+      "parentUuid": "f6797083_1dbe80f1",
+      "revId": "a39124a8a3954da0eadeae352f129fda9cf61fe3",
+      "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "d64d11f3_8de05f2b",
+        "filename": "test/test_rtnetlink.cpp",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1001693
+      },
+      "writtenOn": "2026-12-21T22:05:37Z",
+      "side": 1,
+      "message": "Done — switched the new test buffers to alignas(NLMSG_ALIGNTO) std::array (and std::vector\u003cchar\u003e for the variable-size loop).",
+      "parentUuid": "0316747e_1fcd316a",
+      "revId": "a39124a8a3954da0eadeae352f129fda9cf61fe3",
+      "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
+    }
+  ]
+}
