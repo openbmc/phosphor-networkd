@@ -1,0 +1,89 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "e7463965_0e351e50",
+        "filename": "src/ethernet_interface.cpp",
+        "patchSetId": 1
+      },
+      "lineNbr": 1240,
+      "author": {
+        "id": 1000188
+      },
+      "writtenOn": "2026-12-21T18:59:13Z",
+      "side": 1,
+      "message": "With `Manager` maintaining the 1-to-1 invariant (and rejecting `idx \u003d\u003d 0`), an `EthernetInterface` can only be in `interfacesByIdx` at `eth.get().ifIdx` when `ifIdx \u003e 0`. Keeping `if (eth.get().ifIdx \u003e 0) { mgr.interfacesByIdx.erase(eth.get().ifIdx); }` is O(1) and avoids scanning the whole map.\n\nAlso `VlanProperties` is owned by `EthernetInterface`, which is owned by `mgr.interfaces`, so if `eth` wasn\u0027t in `mgr.interfaces` under `intf`, `this` would already be destroyed; the extra guard on `mgr.interfaces.erase` shouldn\u0027t be needed (and if `mgr` is kept, lines 1252-1271 can reuse it).",
+      "revId": "24f0fc4b3aeccd2142a72b049ac407d219352920",
+      "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "369d1598_03086931",
+        "filename": "src/network_manager.cpp",
+        "patchSetId": 1
+      },
+      "lineNbr": 187,
+      "author": {
+        "id": 1000188
+      },
+      "writtenOn": "2026-12-21T18:59:13Z",
+      "side": 1,
+      "message": "We shouldn\u0027t need either of these O(N) linear scans over `interfacesByIdx`. Every `EthernetInterface` already stores its own `ifIdx` (`0` for pending VLANs created via D-Bus, `\u003e 0` for all real kernel interfaces since Linux `ifindex` is always \u003e\u003d 1). If we reject `info.idx \u003d\u003d 0` in `addInterface`/`removeInterface` (or `intfFromRtm`) and keep `eth-\u003eifIdx` 1-to-1 with `interfacesByIdx`, checking indexed state is just `ifIdx !\u003d 0` and erasing is `interfacesByIdx.erase(ifIdx)` in O(1).",
+      "revId": "24f0fc4b3aeccd2142a72b049ac407d219352920",
+      "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "d4707496_40dd84d6",
+        "filename": "src/network_manager.cpp",
+        "patchSetId": 1
+      },
+      "lineNbr": 217,
+      "author": {
+        "id": 1000188
+      },
+      "writtenOn": "2026-12-21T18:59:13Z",
+      "side": 1,
+      "message": "With the 1-to-1 invariant between `eth-\u003eifIdx` and `interfacesByIdx`, `it` is already the sole entry for this interface, so `interfacesByIdx.erase(it)` is O(1) and sufficient here (erasing `it` before `interfaces.erase(oldName)` avoids holding a dangling pointer during the erase).",
+      "revId": "24f0fc4b3aeccd2142a72b049ac407d219352920",
+      "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "b46c4a7f_4b699813",
+        "filename": "src/network_manager.cpp",
+        "patchSetId": 1
+      },
+      "lineNbr": 235,
+      "author": {
+        "id": 1000188
+      },
+      "writtenOn": "2026-12-21T18:59:13Z",
+      "side": 1,
+      "message": "Same here: once `idx \u003d\u003d 0` is rejected at entry (Linux never emits `ifi_index \u003d\u003d 0`), this check becomes `existing-\u003eifIdx \u003d\u003d 0 \u0026\u0026 info.intf.vlan_id`, and the eviction path below is just `if (existing-\u003eifIdx \u003e 0) { interfacesByIdx.erase(existing-\u003eifIdx); }`. Right now a fuzzed `idx \u003d\u003d 0` would also be inserted into `interfacesByIdx[0]` while leaving `existing-\u003eifIdx \u003d\u003d 0`, breaking the `ifIdx \u003d\u003d 0` pending-VLAN sentinel used across `EthernetInterface`.",
+      "revId": "24f0fc4b3aeccd2142a72b049ac407d219352920",
+      "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "b3c08dc4_43ec50e6",
+        "filename": "src/network_manager.cpp",
+        "patchSetId": 1
+      },
+      "lineNbr": 310,
+      "author": {
+        "id": 1000188
+      },
+      "writtenOn": "2026-12-21T18:59:13Z",
+      "side": 1,
+      "message": "Same O(1) point for `isInterfaceIndexed` (`nit-\u003esecond-\u003eifIdx !\u003d 0`) and `eraseInterfaceByPtr` below (`interfacesByIdx.erase(iit)`).\n\nAlso note a remaining edge case here: if `iit !\u003d interfacesByIdx.end()` and `info.name` is present but doesn\u0027t match any key in `interfaces` (e.g. a fuzzed `RTM_DELLINK` with a valid `idx` and bogus name), `nit` stays `interfaces.end()`, the `else if` is skipped, and `iit` is erased while leaving the object orphaned in `interfaces`. Branching on `iit !\u003d interfacesByIdx.end()` first and looking up `iit-\u003esecond-\u003einterfaceName()` handles both that case and the `!info.name` case in O(1) (dropping the linear loop below too).",
+      "revId": "24f0fc4b3aeccd2142a72b049ac407d219352920",
+      "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
+    }
+  ]
+}
