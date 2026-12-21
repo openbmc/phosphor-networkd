@@ -18,6 +18,24 @@
       "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "d28184ac_92ce14a8",
+        "filename": "src/ncsi_util.cpp",
+        "patchSetId": 1
+      },
+      "lineNbr": 95,
+      "author": {
+        "id": 1001693
+      },
+      "writtenOn": "2026-12-21T22:06:06Z",
+      "side": 1,
+      "message": "Done — combined into !info || !info-\u003einfo.",
+      "parentUuid": "901659ec_e9d3a98a",
+      "revId": "035850dd81cc5c5b0bb9dba514f2937cf95ffdba",
+      "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "c7df231a_5bfa5ed5",
@@ -37,6 +55,24 @@
     {
       "unresolved": false,
       "key": {
+        "uuid": "1787686e_8dbdb5ba",
+        "filename": "src/ncsi_util.cpp",
+        "patchSetId": 1
+      },
+      "lineNbr": 178,
+      "author": {
+        "id": 1001693
+      },
+      "writtenOn": "2026-12-21T22:06:06Z",
+      "side": 1,
+      "message": "Done — wrapped the loop in if (packagetb[NCSI_PKG_ATTR_CHANNEL_LIST]), dropped the redundant nla_data/nla_len calls and dead null check, and pushed std::move(pkg) once at the end. Kept recording the package with empty channels (happy to switch to returning -1 if you prefer).",
+      "parentUuid": "c7df231a_5bfa5ed5",
+      "revId": "035850dd81cc5c5b0bb9dba514f2937cf95ffdba",
+      "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
+    },
+    {
+      "unresolved": false,
+      "key": {
         "uuid": "7039faae_f309a2ff",
         "filename": "src/ncsi_util.hpp",
         "patchSetId": 1
@@ -48,6 +84,24 @@
       "writtenOn": "2026-12-21T18:59:32Z",
       "side": 1,
       "message": "Nit: Move `CallBack` into `namespace internal` so we don\u0027t expose an internal libnl callback typedef in the public `ncsi` namespace. Declaring `int infoCallBack(struct nl_msg* msg, void* arg);` as a regular function avoids exporting `CallBack` and avoids a mutable global function pointer altogether.",
+      "revId": "035850dd81cc5c5b0bb9dba514f2937cf95ffdba",
+      "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "2927cfcf_7cd888c6",
+        "filename": "src/ncsi_util.hpp",
+        "patchSetId": 1
+      },
+      "lineNbr": 45,
+      "author": {
+        "id": 1001693
+      },
+      "writtenOn": "2026-12-21T22:06:06Z",
+      "side": 1,
+      "message": "Done — moved CallBack into namespace internal in ncsi_util.cpp and declared internal::infoCallBack as a regular function.",
+      "parentUuid": "7039faae_f309a2ff",
       "revId": "035850dd81cc5c5b0bb9dba514f2937cf95ffdba",
       "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
     }
