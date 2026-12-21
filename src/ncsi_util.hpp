@@ -6,6 +6,8 @@
 #include <string>
 #include <vector>
 
+struct nl_msg;
+
 namespace phosphor
 {
 namespace network
@@ -39,6 +41,20 @@ struct InterfaceInfo
 {
     std::vector<PackageInfo> packages;
 };
+
+using CallBack = int (*)(struct nl_msg* msg, void* arg);
+
+namespace internal
+{
+
+struct infoCallBackContext
+{
+    InterfaceInfo* info;
+};
+
+extern CallBack infoCallBack;
+
+} // namespace internal
 
 struct NCSICommand
 {

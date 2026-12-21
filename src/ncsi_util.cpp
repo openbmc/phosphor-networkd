@@ -39,8 +39,6 @@ uint8_t NCSICommand::getChannel()
     return channel.value_or(CHANNEL_ID_NONE);
 }
 
-using CallBack = int (*)(struct nl_msg* msg, void* arg);
-
 namespace internal
 {
 
@@ -85,11 +83,6 @@ class NetlinkCommand
 using nlMsgPtr = std::unique_ptr<nl_msg, decltype(&::nlmsg_free)>;
 using nlSocketPtr = std::unique_ptr<nl_sock, decltype(&::nl_socket_free)>;
 
-struct infoCallBackContext
-{
-    InterfaceInfo* info;
-};
-
 CallBack infoCallBack = [](struct nl_msg* msg, void* arg) {
     if (arg == nullptr)
     {
@@ -99,6 +92,12 @@ CallBack infoCallBack = [](struct nl_msg* msg, void* arg) {
     }
 
     struct infoCallBackContext* info = (struct infoCallBackContext*)arg;
+    if (info->info == nullptr)
+    {
+        std::cerr << "Internal error: invalid info callback context"
+                  << std::endl;
+        return -1;
+    }
     using namespace phosphor::network::ncsi;
     auto nlh = nlmsg_hdr(msg);
 
@@ -121,6 +120,11 @@ CallBack infoCallBack = [](struct nl_msg* msg, void* arg) {
     };
 
     auto ret = genlmsg_parse(nlh, 0, tb, NCSI_ATTR_MAX, ncsiPolicy);
+    if (ret < 0)
+    {
+        std::cerr << "Failed to parse message" << std::endl;
+        return ret;
+    }
     if (!tb[NCSI_ATTR_PACKAGE_LIST])
     {
         std::cerr << "No Packages" << std::endl;
@@ -145,7 +149,7 @@ CallBack infoCallBack = [](struct nl_msg* msg, void* arg) {
             return -1;
         }
 
-        PackageInfo pkg;
+        PackageInfo pkg{};
 
         if (packagetb[NCSI_PKG_ATTR_ID])
         {
@@ -162,8 +166,21 @@ CallBack infoCallBack = [](struct nl_msg* msg, void* arg) {
             pkg.forced = true;
         }
 
+        if (!packagetb[NCSI_PKG_ATTR_CHANNEL_LIST])
+        {
+            std::cerr << "No Channels" << std::endl;
+            info->info->packages.push_back(pkg);
+            continue;
+        }
+
         auto channelListTarget = static_cast<nlattr*>(
             nla_data(packagetb[NCSI_PKG_ATTR_CHANNEL_LIST]));
+        if (!channelListTarget)
+        {
+            std::cerr << "Channel list attribute is null" << std::endl;
+            info->info->packages.push_back(pkg);
+            continue;
+        }
 
         auto channelrem = nla_len(packagetb[NCSI_PKG_ATTR_CHANNEL_LIST]);
         nla_for_each_nested(channelListTarget,
