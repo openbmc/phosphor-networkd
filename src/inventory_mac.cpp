@@ -251,9 +251,24 @@ void registerSignals(sdbusplus::bus_t& bus)
                                     !std::filesystem::exists(
                                         firstBootPath + pattern.key()))
                                 {
-                                    setFirstBootMACOnInterface(
-                                        pattern.key(),
-                                        std::get<std::string>(property.second));
+                                    // The signal handler runs from the event
+                                    // loop, an exception escaping from here
+                                    // would abort the daemon. The inventory
+                                    // can publish an empty or malformed MAC.
+                                    try
+                                    {
+                                        setFirstBootMACOnInterface(
+                                            pattern.key(),
+                                            std::get<std::string>(
+                                                property.second));
+                                    }
+                                    catch (const std::exception& e)
+                                    {
+                                        lg2::error(
+                                            "Failed to set MAC from Inventory on {NET_INTF}: {ERROR}",
+                                            "NET_INTF", pattern.key(), "ERROR",
+                                            e);
+                                    }
                                 }
                                 break;
                             }
