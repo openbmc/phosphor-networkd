@@ -245,6 +245,18 @@ TEST_F(TestEthernetInterface, addStaticNTPServers)
     EXPECT_EQ(servers, parser.map.getValueStrings("Network", "NTP"));
 }
 
+TEST_F(TestEthernetInterface, loadStaticNTPServersDeduplicatesInOrder)
+{
+    config::Parser config;
+    config.map["Network"].emplace_back()["NTP"] = {"10.2.2.2", "10.1.1.1",
+                                                   "10.2.2.2"};
+
+    interface.loadNTPServers(config);
+
+    EXPECT_THAT(interface.EthernetInterfaceIntf::staticNTPServers(),
+                testing::ElementsAre("10.2.2.2", "10.1.1.1"));
+}
+
 TEST_F(TestEthernetInterface, addNTPServers)
 {
     using namespace sdbusplus::xyz::openbmc_project::Common::Error;

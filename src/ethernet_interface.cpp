@@ -665,10 +665,15 @@ ServerList EthernetInterface::staticNameServers(ServerList value)
 void EthernetInterface::loadNTPServers(const config::Parser& config)
 {
     ServerList ntpServerList = getNTPServerFromTimeSyncd();
-    ServerList staticNTPServers = config.map.getValueStrings("Network", "NTP");
-
-    std::unordered_set<std::string> staticNTPServersSet(
-        staticNTPServers.begin(), staticNTPServers.end());
+    ServerList staticNTPServers;
+    std::unordered_set<std::string> staticNTPServersSet;
+    for (auto& server : config.map.getValueStrings("Network", "NTP"))
+    {
+        if (staticNTPServersSet.emplace(server).second)
+        {
+            staticNTPServers.emplace_back(std::move(server));
+        }
+    }
     ServerList networkSuppliedServers;
 
     std::copy_if(ntpServerList.begin(), ntpServerList.end(),
