@@ -1,6 +1,23 @@
 {
   "comments": [
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "c31e6d74_67543237",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1003128
+      },
+      "writtenOn": "2026-12-25T14:18:53Z",
+      "side": 1,
+      "message": "I tested patchset 2 on QEMU romulus (image: latest-master #1828, SDK #1756) and compared it with its parent. Both questions raised in the open comments reproduce.\n\nThe main fix works: after a failed first attempt no marker is written, and the hostname is set on a later start once inventory is available.\n\nEach case below starts after a failed first attempt. After the hostname change, a BMC item with SerialNumber SN123 is added to inventory and the service is restarted, except in case 2, where the BMC is rebooted instead.\n\n1. Static hostname set directly through hostnamed (hostnamectl set-hostname admin-bmc)\n   No marker is created, and the retry changes the name to admin-bmc-SN123. With the parent, admin-bmc is kept.\n\n2. StaticHostname unset, HostName set to the current effective name (dhcp-name)\n   The call returns success, but StaticHostname stays empty and no marker is created. After a reboot the hostname is localhost. The parent also fails to persist the name.\n\n3. HostName set to its current value in the default configuration (romulus)\n   This hits the same early return as case 2. No marker is created, and the retry changes the name to romulus-SN123. With the parent, romulus is kept.\n\nSetting a different name through HostName works as intended: the marker is created and the name is kept.\n\nCases 2 and 3 are both fixed by removing the early return in SystemConfiguration::hostName(), so that SetStaticHostname is always called and the marker is written only if it succeeds:\n\n```\n std::string SystemConfiguration::hostName(std::string name)\n {\n-    if (SystemConfigIntf::hostName() \u003d\u003d name)\n-    {\n-        return name;\n-    }\n     try\n     {\n```\n\nWith this change on top of patchset 2:\n- Case 2: the name is persisted and survives a reboot.\n- Case 3: the marker is created and the retry keeps romulus.\n- With hostnamed unavailable, no marker is written.\n- The existing unit tests pass on QEMU romulus (193 passed, 1 skipped). I did not add a new test for this path.\n\nCase 1 is not affected by this change. Should a retry keep a static hostname that no longer matches the image default?\n\nFeel free to fold this into your change if it looks right. The testing and this comment were done with the help of an AI assistant (Claude).",
+      "revId": "f2a2fe774fc664bd6446a728344b2c56adebd38f",
+      "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "01892611_2d7ffa55",
